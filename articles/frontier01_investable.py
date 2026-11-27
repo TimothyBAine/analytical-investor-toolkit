@@ -6,6 +6,8 @@ block for WordPress.
 
     python articles/frontier01_investable.py [--data data/raw/mansa] [--out DIR]
 
+Output goes to output/frontier-markets/ (git-ignored) unless --out says otherwise.
+
 Method (the thresholds are judgment calls, and the article says so):
 1. Ordinary shares only: names or sectors that mark ETFs, ETNs, other fund products, bonds,
    preference shares and debentures are left out (NON_ORDINARY below).
@@ -209,8 +211,7 @@ def chart_block(n: dict) -> str:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=ROOT / "data" / "raw" / "mansa")
-    ap.add_argument("--out", type=Path, default=ROOT.parent / "wp-theme" / "playground-entries"
-                    / "frontier-markets")
+    ap.add_argument("--out", type=Path, default=ROOT / "output" / "frontier-markets")
     a = ap.parse_args()
     n = run(a.data)
     a.out.mkdir(parents=True, exist_ok=True)
