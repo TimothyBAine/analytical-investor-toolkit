@@ -6,6 +6,7 @@ filled month by month alongside the blog's Quant Lab posts.
 from . import (  # noqa: F401
                backtest,
                behavior,
+               clustering,
                distributions,
                efficiency,
                portfolio,

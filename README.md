@@ -20,6 +20,7 @@ Every Quant Lab post ships its code here.
 | `backtest` | Lookahead-free momentum signals and cost-aware backtests | Implementing a Simple Momentum Strategy in Python |
 | `distributions` | Tail profiles and stale-price (Geltner) unsmoothing | Comparing EM vs DM Volatility |
 | `simulate` | Fat-tailed, GARCH and stale-price return generators | Used across Quant Lab posts |
+| `clustering` | Correlation and profile clustering for thin, multi-currency markets; lead-lag correlation, liquidity screen, stability checks | Playground: clustering African stocks (in progress) |
 
 Year 2 modules (`fixed_income`, `macro`, `statements`, `derivatives`, `timeseries`, `real_estate`,
 `rebalancing`, `lifecycle`, `attribution`, `esg`, `pipeline`) are documented stubs, filled monthly. See [docs/blog-map.md](docs/blog-map.md).
