@@ -82,3 +82,18 @@ def effective_number_of_bets(n: int, avg_corr: float) -> float:
     """Independent bets implied by n equally weighted assets at average correlation rho:
     N_eff = N / (1 + (N - 1) * rho)."""
     return n / (1.0 + (n - 1) * avg_corr)
+
+
+def forbes_rigobon(rho, var_ratio):
+    """Correlation measured in a turbulent period, corrected for the turbulence itself
+    (Forbes and Rigobon 2002, "No Contagion, Only Interdependence").
+
+    When the source market's variance rises by a factor var_ratio (turbulent / calm), the
+    measured correlation rises even if the link between the markets is unchanged:
+    rho* = rho / sqrt(1 + delta * (1 - rho^2)), with delta = var_ratio - 1.
+    Compare rho* with the calm-period correlation: a clear rise is contagion; no rise is
+    interdependence that was there all along. Assumes no feedback from the other market to
+    the source and no omitted common shock, both doubtful in a global panic."""
+    rho = np.asarray(rho, float)
+    delta = np.asarray(var_ratio, float) - 1.0
+    return rho / np.sqrt(1.0 + delta * (1.0 - rho ** 2))

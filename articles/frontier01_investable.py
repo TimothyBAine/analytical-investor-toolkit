@@ -165,35 +165,40 @@ def chart_block(n: dict) -> str:
         "Shares that trade often enough to own, by exchange</p>",
         f'<p style="margin:0 0 .9rem;color:var(--ink-2,#55616c)">Ordinary shares with a trade in '
         f"the last three months, and how many pass the liquidity screen over the three years to {end}</p>",
-        '<p style="margin:0 0 .75rem;display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;'
-        'color:var(--ink-2,#55616c)">'
-        f'<span><span aria-hidden="true" style="display:inline-block;width:.75rem;height:.75rem;'
-        f'border-radius:2px;vertical-align:-.1rem;margin-right:.4rem;background:{line}"></span>'
-        "Pass the screen</span>"
-        f'<span><span aria-hidden="true" style="display:inline-block;width:.75rem;height:.75rem;'
-        f'border-radius:2px;vertical-align:-.1rem;margin-right:.4rem;background:#e0dcf7;'
-        f'background:{track}"></span>Traded in the last three months</span></p>',
-        '<div role="list" style="border-top:1px solid var(--rule,#e3e8ee)">',
+        '<div role="list" aria-label="Shares that pass and shares traded, by exchange">',
     ]
+    # Four columns: exchange, bar, then the two counts in their own labelled columns, so
+    # "pass" and "traded" stay apart at phone width. The column headers carry the swatches
+    # and double as the legend.
+    grid = ("display:grid;grid-template-columns:minmax(5.75rem,30%) minmax(0,1fr) 2.6rem 3.1rem;"
+            "gap:.5rem;align-items:center")
+    swatch = ('<span aria-hidden="true" style="display:inline-block;width:.6rem;height:.6rem;'
+              'border-radius:2px;margin-right:.3rem;vertical-align:0;background:{}"></span>')
+    out.append(
+        f'<div aria-hidden="true" style="{grid};padding:0 0 .35rem;font-size:.75rem;'
+        'color:var(--ink-2,#55616c);border-bottom:1px solid var(--rule,#e3e8ee)">'
+        '<span>Exchange</span><span></span>'
+        f'<span style="text-align:right;white-space:nowrap">{swatch.format(line)}Pass</span>'
+        f'<span style="text-align:right;white-space:nowrap">'
+        f'{swatch.format("#e0dcf7;background:" + track)}Traded</span></div>')
     for r in rows:
         w = 100 * r["traded"] / top
         f = 100 * r["passes"] / r["traded"]
-        text = f'{r["passes"]} of {r["traded"]}'
         tip = (f'{r["name"]}: {r["passes"]} of {r["traded"]} shares pass '
                f'({round(100 * r["passes"] / r["traded"])}%)')
         out.append(
-            f'<div role="listitem" title="{html.escape(tip)}" style="display:grid;'
-            'grid-template-columns:minmax(6.5rem,32%) minmax(0,1fr);gap:.75rem;align-items:center;'
-            'padding:.3rem 0;border-bottom:1px solid var(--rule,#e3e8ee)">'
+            f'<div role="listitem" title="{html.escape(tip)}" aria-label="{html.escape(tip)}" '
+            f'style="{grid};padding:.3rem 0;border-bottom:1px solid var(--rule,#e3e8ee)">'
             f'<span style="color:var(--ink,#1d2731)">{html.escape(r["name"])}'
             f'{"*" if r["short_history"] else ""}</span>'
-            '<span style="display:flex;align-items:center;gap:.5rem;min-width:0">'
-            f'<span style="flex:0 0 {w:.2f}%;max-width:calc(100% - 5.5rem);height:14px;'
+            '<span style="display:block;min-width:0">'
+            f'<span style="display:block;width:{w:.2f}%;height:14px;'
             f'border-radius:0 4px 4px 0;background:#e0dcf7;background:{track};overflow:hidden">'
             f'<span style="display:block;height:100%;width:{f:.2f}%;background:{line};'
-            'border-radius:0 4px 4px 0"></span></span>'
-            f'<span style="white-space:nowrap;color:var(--ink-2,#55616c)">{text}</span>'
-            "</span></div>")
+            'border-radius:0 4px 4px 0"></span></span></span>'
+            f'<span style="text-align:right;font-weight:600;color:var(--ink,#1d2731)">{r["passes"]}</span>'
+            f'<span style="text-align:right;color:var(--ink-2,#55616c)">{r["traded"]}</span>'
+            "</div>")
     out += [
         "</div>",
         '<figcaption style="margin-top:.6rem;font-size:.8125rem;color:var(--ink-2,#55616c)">'

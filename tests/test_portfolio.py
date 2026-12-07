@@ -33,3 +33,16 @@ def test_cap_constraint_respected():
 
 def test_effective_bets():
     assert P.effective_number_of_bets(20, 0.4) == pytest.approx(2.33, abs=0.01)
+
+
+def test_forbes_rigobon_removes_volatility_bias():
+    # Same link, source variance x4: the measured correlation rises, the adjusted one doesn't.
+    rng = np.random.default_rng(0)
+    x_calm, x_storm = rng.normal(0, 1, 200_000), rng.normal(0, 2, 200_000)
+    y_calm = 0.5 * x_calm + rng.normal(0, 1, 200_000)
+    y_storm = 0.5 * x_storm + rng.normal(0, 1, 200_000)
+    calm = np.corrcoef(x_calm, y_calm)[0, 1]
+    storm = np.corrcoef(x_storm, y_storm)[0, 1]
+    assert storm > calm + 0.2
+    assert P.forbes_rigobon(storm, 4.0) == pytest.approx(calm, abs=0.01)
+    assert P.forbes_rigobon(0.3, 1.0) == pytest.approx(0.3)
