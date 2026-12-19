@@ -9,7 +9,11 @@ import numpy as np
 
 def panic_path(returns: np.ndarray, dd_sell: float = -0.25, rally_buy: float = 0.20) -> np.ndarray:
     """Wealth path of an investor who sells after a drawdown of `dd_sell` and
-    re-enters after the market rallies `rally_buy` off its low. Cash earns zero."""
+    re-enters after the market rallies `rally_buy` off its low. Cash earns zero.
+
+    The drawdown is measured from the last re-entry, not from the old high: without
+    the reset, a re-entry while the market is still deep below its old peak would
+    trigger another sale the following month."""
     r = np.asarray(returns, float)
     wealth = np.empty(len(r))
     invested, w, index, peak, trough = True, 1.0, 1.0, 1.0, 1.0
@@ -24,6 +28,7 @@ def panic_path(returns: np.ndarray, dd_sell: float = -0.25, rally_buy: float = 0
             trough = min(trough, index)
             if index / trough - 1 >= rally_buy:
                 invested = True
+                peak = index  # the old high is no longer the reference point
         wealth[t] = w
     return wealth
 

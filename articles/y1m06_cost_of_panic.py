@@ -51,6 +51,7 @@ def panic_path(r, dd_sell=-0.25, rally_buy=0.20):
             trough = min(trough, index)
             if index/trough - 1 >= rally_buy:    # confidence returns
                 invested = True
+                peak = index                 # old high no longer the reference
         wealth[t] = w
     return wealth
 

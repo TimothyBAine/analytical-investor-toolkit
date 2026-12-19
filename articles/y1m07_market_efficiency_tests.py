@@ -36,7 +36,7 @@ def simulate_returns():
     r[0] = mu + eps[0]
     for t in range(1, n_days):
         r[t] = mu + rho * (r[t-1] - mu) + eps[t]        # AR(1): weak trending
-    return r, "Simulated AR(1), rho=0.05"
+    return r, f"Simulated AR(1), rho={rho}"
 
 
 def yahoo_returns(ticker, start, end=None):
