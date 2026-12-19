@@ -40,6 +40,8 @@ EVENTS = {"Egypt, Nov 2016": ("egypt", "2016-11-03"), "Egypt, Mar 2024": ("egypt
 def vol_table(local: pd.DataFrame, kind: dict, spx: pd.Series, start, end) -> list:
     rows = []
     for ex in local:
+        if ex in B.TOO_FEW:
+            continue
         s = local[ex].loc[start:end].dropna()
         if len(s) < 0.8 * len(pd.bdate_range(start, end)):
             continue  # short histories (2026 starters) can't give a ten-year figure

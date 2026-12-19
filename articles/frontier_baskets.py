@@ -11,11 +11,12 @@ A basket stands in for the exchange's main index, which Mansa doesn't serve as h
   large company are rare; the cost is that they're missed too.
 - Rebuilt each January and held through the year, weighted by each share's market cap on the
   first day of the year: today's cap (Mansa fundamentals) divided by the share's return since
-  (at most 20 times today's cap, see MIN_GROWTH).
-  That assumes the share count hasn't changed, but avoids weighting 2014 by which firms became
-  large later (with today's weights, Lagos came out x27 since 2014 against about x6 for the
-  All-Share index). Where Mansa has no market caps (BRVM, Mauritius, Tanzania, Zambia), equal
+  (at most 20 times today's cap, see MIN_GROWTH), times the share count then over the count
+  today where a new-money issue is listed in SHARE_ISSUES. Elsewhere that assumes the share
+  count hasn't changed, but avoids weighting 2014 by which firms became large later (with
+  today's weights, Lagos came out x27 since 2014 against about x6 for the All-Share index). Where Mansa has no market caps (BRVM, Mauritius, Tanzania, Zambia), equal
   weights at the start of each year.
+- Secondary listings are left out (SECONDARY): a company counts on its home exchange only.
 - Survivorship: only shares still listed in Mansa's data are in it.
 - A day counts only if at least three shares have a price.
 
@@ -45,6 +46,71 @@ CURRENCY = {"nigeria": "NGN", "ghana": "GHS", "kenya": "KES", "south-africa": "Z
             "botswana": "BWP", "namibia": "NAD", "mauritius": "MUR", "algeria": "DZD",
             "cape-verde": "CVE", "eswatini": "SZL", "bvmac": "XAF", "vfex": "USD",
             "zimbabwe": None}
+
+
+# Share issues that raised new money, so today's share count overstates the count in earlier
+# years. Bonus issues and splits need no entry: the adjusted prices already absorb them. Each
+# entry is (first day the new shares counted, shares in issue before it); the last count is
+# Mansa's current one. Only the biggest distortions are listed (both Lagos brewers held 14-53%
+# of the Lagos basket before this fix); the 2024-26 bank recapitalisations, about x1.2-1.7
+# each, aren't, so bank weights before 2024 are still somewhat overstated.
+SHARE_ISSUES = {
+    # International Breweries: merger with Intafact Beverages, new shares listed 14 Dec 2017
+    # (NSE); rights issue, 18,266,206,614 shares at N9.00 listed 7 Feb 2020 (Proshare); rights
+    # issue, 161.17bn shares offered at N3.65, 87.75% taken up, listed by Aug 2024
+    # (BusinessDay, 27 Aug 2024), taking the count to 168.29bn.
+    "nigeria:INTBREW": [("2017-12-14", 3_294_249_280), ("2020-02-07", 8_595_861_936),
+                        ("2024-08-22", 26_862_068_550)],
+    # Nigerian Breweries: rights issue, 20,706,894,542 shares at N26.50 listed 30 Dec 2024.
+    "nigeria:NB": [("2024-12-30", 10_276_132_378)],
+}
+# Shares in issue after the last listed issue, the count behind Mansa's market cap.
+SHARES_NOW = {"nigeria:INTBREW": 168_290_000_000, "nigeria:NB": 30_983_026_920}
+
+# Secondary listings: a company counts only on its home exchange. On a small exchange, a
+# secondary line carries the company's whole global market cap and swamped the basket (Anglo
+# American was 99% of Botswana's, Tullow up to 64% of Ghana's). The exchanges' own headline
+# measures leave most of these out too: Botswana's Domestic Companies Index, the NSX Local
+# Index, Uganda's Local Company Index. Johannesburg's inward listings (BHP, Glencore, BAT,
+# AB InBev, Prosus) stay in: the FTSE/JSE All Share includes them.
+SECONDARY = {
+    "botswana": {"ANG", "INV", "LUCA", "TLOU", "BOTA", "BOD"},
+    "namibia": {"ANM", "FST", "SNB", "SLA", "SRH", "NBKNA", "IVD", "B2G", "OMM", "MMT", "KFS",
+                "SNM", "PDN", "VKN", "TRW", "DYL", "OCG", "BMN", "REC", "ATM", "AAE", "EL8",
+                "CER", "BAN", "KYX", "ONG", "SEI", "THR"},
+    "ghana": {"ETI", "TLW", "AGA", "AADS", "ASG", "ALLGH"},
+    "nigeria": {"ETI"},
+    "malawi": {"OMU"},
+    "kenya": {"UMME"},
+    "uganda": {"EBL", "KCB", "EABL", "KA", "JHL", "CENT", "NMG", "UMEM"},
+    "tanzania": {"EABL", "JHL", "KCB", "KA", "NMG", "NICO"},
+    "rwanda": {"EQTY", "KCB", "NMG", "USL", "RHB"},
+    "zambia": {"SHOP"},
+    "south-africa": {"OAO", "CAC", "CHP", "CAA", "RHB"},
+}
+
+
+def share_count_ratio(tickers, day) -> pd.Series:
+    """Shares in issue on `day` over shares in issue today: 1 unless SHARE_ISSUES lists an
+    issue after `day`."""
+    day = pd.Timestamp(day)
+    out = pd.Series(1.0, index=tickers)
+    for t in out.index.intersection(list(SHARE_ISSUES)):
+        before = [n for d, n in SHARE_ISSUES[t] if day < pd.Timestamp(d)]
+        if before:
+            out[t] = before[0] / SHARES_NOW[t]
+    return out
+
+
+def is_secondary(ticker: str) -> bool:
+    ex, _, code = ticker.partition(":")
+    return code in SECONDARY.get(ex, ())
+
+
+# Baskets too thin to stand for their market, left out of articles 2 and 4: once the
+# Johannesburg companies also listed in Windhoek are excluded (SECONDARY), only three to eight
+# Namibian shares have prices at the start of each year, and Trustco alone is up to 58% of them.
+TOO_FEW = {"namibia"}
 
 
 def load_meta() -> pd.DataFrame:
@@ -85,6 +151,7 @@ def baskets(r: pd.DataFrame, meta: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     # International on the JSE), and backing its cap out unfloored made it most of the index.
     growth_to_end = (1 + r.fillna(0))[::-1].cumprod()[::-1].clip(lower=MIN_GROWTH)
     out, kind = {}, {}
+    r = r[[c for c in r.columns if not is_secondary(c)]]
     for ex, cols in r.columns.groupby(r.columns.str.split(":").str[0]).items():
         rr = r[cols]
         cap = meta.market_cap.reindex(cols)
@@ -96,7 +163,8 @@ def baskets(r: pd.DataFrame, meta: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
             members = yr.columns[yr.iloc[0].notna()]
             if len(members) < 3:
                 continue
-            w0 = (cap[members] / growth_to_end.loc[first, members]).fillna(0) if use_cap \
+            w0 = (cap[members] / growth_to_end.loc[first, members]
+                  * share_count_ratio(members, first)).fillna(0) if use_cap \
                 else pd.Series(1.0, index=members)
             if w0.sum() <= 0:
                 continue
