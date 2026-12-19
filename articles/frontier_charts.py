@@ -205,10 +205,13 @@ def a2_volatility(n2: dict) -> str:
     w0, w1 = n2["vol_window"]
     cap = (f"Annualized volatility of daily returns in local currency, {fmt_date(w0)} to "
            f"{fmt_date(w1)}. Each exchange is a basket of its ordinary shares, weighted by market "
-           "cap and rebuilt each January (*equal weights where the data has no market caps). "
+           "cap and rebuilt each January, with secondary listings left out (*equal weights where "
+           "the data has no market caps). "
            "The thin vertical line is the S&P 500. Where returns don't lag (Johannesburg, Uganda, "
            "Zambia) there is nothing to correct. Zimbabwe's ZSE is left out: hyperinflation and "
-           f"currency changes swamp the measure. {CREDIT} S&P 500: Yahoo Finance.")
+           "currency changes swamp the measure. So is Namibia: without the Johannesburg companies "
+           "also listed in Windhoek, too few Namibian shares have prices to stand for the market. "
+           f"{CREDIT} S&P 500: Yahoo Finance.")
     return figure("chart-a2-1-volatility.html",
                   "Corrected for stale prices, Nairobi is riskier than the S&P 500",
                   "Annualized volatility over ten years, as measured and corrected", "\n".join(out),
@@ -298,10 +301,17 @@ def a2_cumulative(local, usd) -> str:
     cap = ("Value of 1 unit invested in January 2014 (Ghana: January 2015, where its data begin), "
            f"dividends included where the data adjusts for them, to {fmt_date(str(end.date()))}. "
            "Log scale: each gridline doubles. Exchange baskets weighted by market cap, rebuilt each "
-           f"January. {CREDIT_FX}")
+           "January, secondary listings left out. For comparison, Nigeria's All-Share index (prices "
+           "only, no dividends) rose from 41,329 at the end of 2013 to 252,367 on 12 November 2026, "
+           f"×6.1 in naira. {CREDIT_FX}")
     tab = table(["Market", "Year end", "Local currency", "US dollars"], rows)
-    return figure("chart-a2-2-local-vs-dollars.html",
-                  "In Lagos, shares rose almost fivefold in naira and lost 41% in dollars",
+    lagos = [r for r in rows if r[0] == "Lagos (Nigeria)"][-1]
+    lx, ux = float(lagos[2]), float(lagos[3])
+    fold = {2: "twofold", 3: "threefold", 4: "fourfold", 5: "fivefold", 6: "sixfold",
+            7: "sevenfold", 8: "eightfold", 9: "ninefold", 10: "tenfold"}.get(round(lx), f"{lx:.0f}-fold")
+    headline = (f"In Lagos, shares rose {fold} in naira and "
+                f"{'lost' if ux < 1 else 'gained'} {abs(ux - 1):.0%} in dollars")
+    return figure("chart-a2-2-local-vs-dollars.html", headline,
                   "Growth of 1 unit invested in January 2014, local currency against US dollars",
                   body, cap, tab, k)
 
@@ -562,7 +572,7 @@ def a4_covid(usd, glob) -> str:
     series = {}
     for ex in usd:
         s = usd[ex].loc[start:end]
-        if s.notna().sum() < 80:
+        if ex in B.TOO_FEW or s.notna().sum() < 80:
             continue
         lv = (1 + s.fillna(0)).cumprod()
         series[ex] = lv / lv.loc[:base].iloc[-1] - 1
@@ -669,13 +679,18 @@ def a4_rolling(n4: dict) -> str:
                  f'{r4["vs_global"]["calm_2017_2019_median"]:.2f}'])
     rows.append(["Peak", f'{r4["africa_pairs"]["peak"]:.2f}', f'{r4["vs_global"]["peak"]:.2f}'])
     cap = ("Median correlation over 52-week windows, plotted at each window's last week: weekly US$ "
-           "returns with one week of leads and lags, across the 14 exchanges with ten years of data, "
-           f"and against the iShares MSCI ACWI ETF. {CREDIT_FX} ACWI: Yahoo Finance.")
+           f"returns with one week of leads and lags, across the {len(n4['exchanges'])} exchanges with ten "
+           "years of data (Namibia left out: too few shares once the Johannesburg companies also listed "
+           f"in Windhoek are excluded), and against the iShares MSCI ACWI ETF. {CREDIT_FX} ACWI: Yahoo Finance.")
     tab = table(["Window ending", "Two African markets", "With global stocks"], rows)
     return figure("chart-a4-2-rolling-correlation.html",
                   "African markets move apart in calm years and together in a global crash",
                   "Median 52-week correlation, between African markets and with global stocks",
                   body, cap, tab, k)
+
+
+WORDS = {3: "three", 4: "four", 5: "five", 6: "six", 10: "ten", 11: "eleven", 12: "twelve",
+         13: "thirteen", 14: "fourteen", 15: "fifteen"}
 
 
 def a4_bets(n4: dict) -> str:
@@ -718,11 +733,12 @@ def a4_bets(n4: dict) -> str:
            "exchange basket, from weekly US$ returns over the ten years to "
            f"{fmt_date(n4['window'][1])} (one week of leads and lags). Exchanges are added in order of "
            "how many of their shares pass article 1's liquidity screen; the second line averages 2,000 "
-           "random orders. The 14 are the exchanges with ten years of prices and a daily exchange rate. "
-           f"{CREDIT_FX}")
+           f"random orders. The {n} are the exchanges with ten years of prices and a daily exchange rate, "
+           f"Namibia aside. {CREDIT_FX}")
     tab = table(["Exchanges", "Added", "Effective bets", "Random-order average"], rows)
     return figure("chart-a4-3-effective-bets.html",
-                  "Fourteen African exchanges add up to about four independent bets",
+                  f"{WORDS.get(n, str(n)).capitalize()} African exchanges add up to about "
+                  f"{WORDS.get(round(by[-1]), str(round(by[-1])))} independent bets",
                   "Effective number of bets as exchanges are added", body, cap, tab, k)
 
 

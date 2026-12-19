@@ -18,7 +18,9 @@ stocks" (and the S&P 500 for the dates the article quotes).
    random orders.
 
 Exchanges: those with ten years of prices and a daily exchange rate. That leaves out the six
-whose Mansa history starts in 2026 and Zimbabwe's ZSE.
+whose Mansa history starts in 2026 and Zimbabwe's ZSE. Namibia is left out too
+(frontier_baskets.TOO_FEW): without the Johannesburg companies also listed in Windhoek, too few
+Namibian shares have prices to stand for the market.
 Data: Mansa Markets (derived results only), Yahoo Finance (FX, ACWI, S&P 500).
 """
 from __future__ import annotations
@@ -169,6 +171,7 @@ def run() -> dict:
     glob = B.fetch_global()
     end = fx.index.max()
     start = end - pd.DateOffset(years=10)
+    usd = usd.drop(columns=[c for c in B.TOO_FEW if c in usd])
     africa = [ex for ex in usd if usd[ex].loc[start:end].notna().mean() > 0.9]
     wk = weekly(pd.concat([usd[africa], glob.pct_change()[[GLOBAL, "^GSPC"]]], axis=1)
                 .loc["2008-01-01":end])
